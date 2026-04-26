@@ -1,0 +1,249 @@
+(separate simulation server + Godot client)
+
+Overall Architecture:
+            ┌─────────────────────┐
+            │     GODOT CLIENT    │
+            │                     │
+            │  UI + Viewer        │
+            │  Team Builder       │
+            │  Replay Player      │
+            │  Networking Client  │
+            └─────────┬───────────┘
+                      │ HTTP/WebSocket
+            ┌─────────▼───────────┐
+            │   MATCH SERVER      │
+            │                     │
+            │  Simulation Engine  │
+            │  AI Sandbox         │
+            │  Match Runner       │
+            │  Replay Generator   │
+            └─────────┬───────────┘
+                      │
+            ┌─────────▼───────────┐
+            │      DATABASE       │
+            │ players / teams     │
+            │ replays / stats     │
+            └─────────────────────┘
+
+Server Project Structure:
+server/
+│
+├── engine/
+│   ├── vec2.py
+│   ├── constants.py
+│   ├── ball.py
+│   ├── player.py
+│   ├── physics.py
+│   ├── world.py
+│   └── match.py
+│
+├── ai/
+│   ├── api.py
+│   ├── loader.py
+│   ├── sandbox.py
+│   └── runner.py
+│
+├── services/
+│   ├── match_service.py
+│   ├── replay_service.py
+│   └── team_service.py
+│
+├── db/
+│   ├── models.py
+│   └── db.py
+│
+├── api/
+│   ├── routes.py
+│   └── server.py
+│
+└── main.py
+
+
+
+Deterministic Match Engine:
+Goal is to run a full 11v11 simulation headless.
+
+Implement
+
+1. Vec2 math utilities
+	•	add/sub/mul
+	•	normalize
+	•	dot
+	•	distance
+
+2. Ball physics
+	•	velocity
+	•	friction
+	•	boundary bounce
+
+3. Player entity
+	•	position
+	•	velocity
+	•	stamina
+	•	stats
+	•	cooldowns
+
+4. Collision handling
+	•	player-player
+	•	player-ball
+
+5. Tick loop
+for tick in range(MAX_TICKS):
+    gather_actions()
+    apply_actions()
+    update_physics()
+    resolve_collisions()
+    record_state()
+Output:
+match_log = [tick_state_1, tick_state_2, ...]
+
+
+
+AI Sandbox System (Screeps-style — build your own AI):
+Server loads user bots safely. Players write Python that runs each tick.
+
+Define API (ai/api.py):
+  GameState: self_view (me), teammates, opponents, ball, pitch, tick
+  Action: move (Vec2 acceleration), kick_target (Vec2 world position or None)
+  PlayerView / BallView / PitchView: read-only snapshots
+
+Bot format:
+  Each bot file must define:  def decide(state: GameState) -> Action
+  Bots can import from ai.api: Vec2, Action, GameState.
+
+Runner (ai/runner.py):
+  For each player each tick: state = build_state_for_player(...); action = run_bot_safe(decide, state)
+  Converts actions to accelerations + kick_targets; match.tick(accs, kick_targets).
+
+Implemented:
+	•	time limit per tick (signal-based on Unix)
+	•	exception fallback → default_action()
+	•	loader: load_bot(path) or get_decide_from_code(source) for in-editor code
+	•	run_match_with_bots(match, decide_by_team) for full match
+	•	Example bots: bots/chase_ball.py, bots/stand_still.py
+	•	run_match.py --team-a bots/X.py --team-b bots/Y.py
+
+Match Replay Format:
+Server outputs match logs Godot can load.
+
+JSON Format:
+{
+  "field": { "width": 100, "height": 60 },
+  "teams": [...],
+  "ticks": [
+    {
+      "players": [
+        {"id":1,"x":12,"y":8},
+        ...
+      ],
+      "ball":{"x":50,"y":30},
+      "score":[0,1]
+    }
+  ]
+}
+This is the contract between server and Godot.
+
+SIMPLE HTTP API:
+Use FastAPI.
+Enpoints:
+Create Match:
+POST /match/run
+Body:
+{
+  "teamA": [player_ids],
+  "teamB": [player_ids]
+}
+Response:
+{
+  "replay_id": "abc123",
+  "replay_url": "/replays/abc123.json"
+}
+Fetch Replay:
+GET /replays/{id}
+Returns JSON replay.
+
+GODOT Client:
+Now we build the viewer.
+
+Project Structure:
+godot/
+├── scenes/
+│   ├── match.tscn
+│   ├── field.tscn
+│   ├── player.tscn
+│   └── ball.tscn
+│
+├── scripts/
+│   ├── network.gd
+│   ├── replay_loader.gd
+│   ├── match_controller.gd
+│   ├── renderer.gd
+│   └── camera.gd
+│
+└── ui/
+
+Replay Viewer:
+Goal:
+Load JSON replay and animate it.
+Implement
+
+replay_loader.gd
+	•	load JSON
+	•	store ticks array
+
+match_controller.gd
+	•	advance tick every fixed time
+	•	send positions to renderer
+
+renderer.gd
+	•	move player nodes
+	•	move ball node
+
+If replay animates → success.
+
+Match Request UI:
+Goal
+
+Godot requests matches from server.
+
+network.gd
+func run_match(teamA, teamB):
+    http_request("/match/run", payload)
+When response returns:
+	•	download replay
+	•	load viewer scene
+
+Team Builder UI:
+Goal
+
+Select players for a team.
+
+This is mostly UI:
+	•	list players
+	•	drag into formation slots
+	•	save lineup
+	•	send to server
+
+Database Layer:
+Do AFTER gameplay works.
+
+Tables
+
+players
+	•	id
+	•	name
+	•	owner
+	•	stats JSON
+	•	ai_file_path
+	•	level
+	•	version
+
+teams
+	•	id
+	•	owner
+	•	name
+
+replays
+	•	id
+	•	path
+	•	timestamp

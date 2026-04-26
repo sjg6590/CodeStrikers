@@ -33,3 +33,5 @@ SoccerGameServer/replay.json
 *.log
 tmp/
 temp/
+
+SoccerGame/.godot/

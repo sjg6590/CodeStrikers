@@ -1,7 +1,0 @@
-res://scripts/match_controller.gd
-res://scripts/replay_loader.gd
-res://scripts/team_builder.gd
-res://scripts/ball.gd
-res://scripts/player.gd
-res://scripts/network.gd
-res://scripts/server_starter.gd
