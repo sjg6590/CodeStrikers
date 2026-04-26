@@ -77,6 +77,6 @@ Web deployment would require hosting the Python server remotely and using a web-
 
 ## License
 
-No license file has been added yet.  
-If you want others to reuse code, add a license (for example MIT) in a `LICENSE` file.
+This project is licensed under the MIT License.  
+See `LICENSE` for details.
 
