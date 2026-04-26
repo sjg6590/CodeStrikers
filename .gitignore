@@ -1,0 +1,35 @@
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
+
+# Game exports / binaries
+SoccerGame/exports/
+*.zip
+*.dmg
+*.exe
+*.app
+
+# Server-generated data
+SoccerGameServer/replays/
+SoccerGameServer/replay.json
+
+# Logs/temp
+*.log
+tmp/
+temp/

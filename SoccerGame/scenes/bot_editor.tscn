@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://boteditor001"]
+
+[ext_resource type="Script" path="res://scripts/bot_editor.gd" id="1_bescript"]
+
+[node name="BotEditor" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+visible = false
+script = ExtResource("1_bescript")

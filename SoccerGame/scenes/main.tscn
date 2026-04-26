@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://main001"]
+
+[ext_resource type="PackedScene" uid="uid://field001" path="res://scenes/field.tscn" id="1_field"]
+[ext_resource type="PackedScene" uid="uid://ball001" path="res://scenes/ball.tscn" id="2_ball"]
+[ext_resource type="Script" uid="uid://vgakkx7x11ue" path="res://scripts/match_controller.gd" id="3_controller"]
+
+[node name="Main" type="Node2D" unique_id=113991528]
+position = Vector2(640, 360)
+
+[node name="Field" parent="." unique_id=899295058 instance=ExtResource("1_field")]
+
+[node name="Ball" parent="." unique_id=1020886210 instance=ExtResource("2_ball")]
+
+[node name="Players" type="Node2D" parent="." unique_id=1407357938]
+
+[node name="MatchController" type="Node" parent="." unique_id=1230611934]
+script = ExtResource("3_controller")
+replay_path = "res://data/sample_replay.json"
